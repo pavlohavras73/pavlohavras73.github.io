@@ -1,26 +1,18 @@
 import type { Stat } from "./types";
 
-// Measured on Pavlo's server on 2026-11-16:
-//  - active n8n workflows: `n8n list:workflow --active=true` → 21 (schedules below are their trigger configs)
-//  - Obsidian vault: 1,243 .md notes; 553 unique [[wikilink]] pairs between notes (public/data/brain.json,
-//    which has no titles: only a folder-group index per note and the link pairs)
-// Never mention Gemini Live (decision 2026-11-16). Local LLMs are past experience, not a feature.
-const MEASURED = "2026-11-16";
-
-export type Automation = {
-  name: string;
-  /** daily/weekly: local time "HH:MM"; interval: "every N min/h"; hook: runs when called */
-  kind: "daily" | "weekly" | "interval" | "hook";
-  at?: string[];
-  days?: string;
-  every?: string;
-};
+// Measured on Pavlo's server on 2026-12-27 (read-only, by the server session):
+//  - active n8n workflows: `n8n list:workflow --active=true` → 22
+//  - Obsidian vault: 1,335 .md notes (archive included); ~849 unique undirected [[wikilink]] pairs
+//  public/data/brain.json (the graph) is still the 2026-11-16 export: no titles, only a folder-group
+//  index per note and the link pairs.
+// Never publish internal service/bot names or addresses (server session request 2026-12-27).
+const MEASURED = "2026-12-27";
 
 export const jarvis = {
   stats: [
-    { value: 21, label: "live n8n automations", measuredAt: MEASURED },
-    { value: 1243, label: "notes in its memory", measuredAt: MEASURED },
-    { value: 553, label: "links between notes", measuredAt: MEASURED },
+    { value: 22, label: "live n8n automations", measuredAt: MEASURED },
+    { value: 1335, label: "notes in its memory", measuredAt: MEASURED },
+    { value: 849, label: "links between notes", measuredAt: MEASURED },
   ] satisfies Stat[],
   hero: {
     kicker: "Personal AI agent · 24/7",
@@ -34,34 +26,17 @@ export const jarvis = {
     { id: "brain", title: "Claude Code brain", body: "Runs 24/7 on my server as a service and answers in Telegram." },
     { id: "guard", title: "Guard", body: "Every action is checked by code first: secrets and destructive commands are blocked; risky ones wait for my tap." },
     { id: "gateway", title: "Key gateway", body: "Tools get API keys through one gateway that never shows them to the agent." },
-    { id: "n8n", title: "n8n", body: "21 live automations: briefings, calendar, habits, content, watchdogs." },
-    { id: "memory", title: "Obsidian memory", body: "A 1,200+ note knowledge base it reads and writes." },
+    { id: "n8n", title: "n8n", body: "22 live automations: briefings, calendar, habits, AI routing, cost control, watchdogs." },
+    { id: "memory", title: "Obsidian memory", body: "A 1,300+ note knowledge base it reads and writes." },
     { id: "infra", title: "Docker · Redis · backups", body: "Everything runs in containers on my own server, backed up nightly." },
   ],
-  /** The 21 active workflows and their configured triggers (names shortened, no endpoints). */
-  automations: [
-    { name: "YouTube Watch Later", kind: "daily", at: ["03:00"] },
-    { name: "Life Agent: habits + health", kind: "daily", at: ["08:30", "21:30"] },
-    { name: "Morning Briefing", kind: "daily", at: ["09:09"] },
-    { name: "GitHub Trending", kind: "daily", at: ["10:00"] },
-    { name: "Content Farm Generator", kind: "weekly", at: ["10:00"], days: "Tue · Thu · Sat" },
-    { name: "Opportunity Hunter", kind: "daily", at: ["11:30"] },
-    { name: "Weekly Review", kind: "weekly", at: ["15:00"], days: "Sun" },
-    { name: "Evening Review", kind: "daily", at: ["22:30"] },
-    { name: "Token Cost Controller", kind: "daily", at: ["23:00"] },
-    { name: "Timer Check-in", kind: "interval", every: "5 min" },
-    { name: "File Bridge", kind: "interval", every: "15 min" },
-    { name: "n8n Error Watchdog", kind: "interval", every: "30 min" },
-    { name: "Notes Reader", kind: "interval", every: "33 min" },
-    { name: "Night Conductor", kind: "interval", every: "35 min" },
-    { name: "Balance Guard", kind: "interval", every: "6 h" },
-    { name: "Action Gateway", kind: "hook" },
-    { name: "Create Calendar Event", kind: "hook" },
-    { name: "Google Calendar Hub", kind: "hook" },
-    { name: "AI Router (fallback)", kind: "hook" },
-    { name: "Smart-glasses Receiver", kind: "hook" },
-    { name: "Remote Restart", kind: "hook" },
-  ] satisfies Automation[],
+  /** What the automations do, as themes only: real names and schedules stay private (owner, 2026-12-27). */
+  automationThemes: [
+    { when: "daily", items: ["Morning briefing", "GitHub trending digest", "Evening review"] },
+    { when: "weekly", items: ["Weekly review"] },
+    { when: "always on", items: ["Error watchdog", "AI cost control", "AI router with a fallback model"] },
+    { when: "on call", items: ["Calendar", "Media from smart glasses", "Portfolio lead form"] },
+  ],
   /**
    * An example exchange, labelled as an example on the page. Every step is something the
    * running system really does (voice → text, Todoist via the gateway, the guard's tap-to-allow).

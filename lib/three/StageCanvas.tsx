@@ -2,11 +2,12 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
 import { useRef, useState, type ReactNode } from "react";
-import { isPhone } from "./support";
+import { isPhone, isWeak } from "./support";
 
 // Phones get a lower pixel ratio and no shadow maps: iOS shares GPU memory with the page itself.
 const PHONE = typeof window !== "undefined" && isPhone();
-const MAX_DPR = PHONE ? 1.4 : 1.75;
+const WEAK = isWeak();
+const MAX_DPR = WEAK ? 1 : PHONE ? 1.4 : 1.75;
 
 function FirstFrame({ onReady }: { onReady: () => void }) {
   const done = useRef(false);
@@ -26,7 +27,7 @@ export default function StageCanvas({ active, onReady, onLost, children, camera,
       frameloop={active ? "always" : "never"}
       camera={camera ? { fov: 35, ...camera } : undefined}
       shadows={shadows && !PHONE ? "percentage" : false}
-      gl={{ antialias: !PHONE, alpha: true, powerPreference: PHONE ? "default" : "high-performance" }}
+      gl={{ antialias: !PHONE && !WEAK, alpha: true, powerPreference: PHONE ? "default" : "high-performance" }}
       onCreated={({ gl }) => {
         // If the browser drops the context anyway, the stage falls back to its poster.
         gl.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); onLost?.(); }, { once: true });

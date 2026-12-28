@@ -1,82 +1,360 @@
 "use client";
-import { ViewTransition, useCallback, useEffect, useRef } from "react";
+import { ViewTransition, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { lobby, worlds } from "@/content";
-import { Stage } from "@/lib/three/Stage";
 import { portalName } from "@/lib/portal";
+import { useLenis } from "@/lib/motion/LenisProvider";
 import { prefersReducedMotion } from "@/lib/motion/useReducedMotion";
-import { gsap } from "@/lib/motion/gsap";
-import { PokerScene } from "./scenes";
-import { progress } from "./progress";
-import { useSceneProgress } from "./useSceneProgress";
-import { Kicker, PlayButton, Poster } from "./Bits";
+import { isWeak } from "@/lib/three/support";
 import s from "./lobby.module.css";
 
 const names = portalName("lobby");
+const never = () => () => {};
+
+/** True on reduced motion, save-data, or weak hardware: keep attract mode as a still poster. */
+function useStillAttract(): boolean {
+  return useSyncExternalStore(
+    never,
+    () => {
+      const net = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+      return prefersReducedMotion() || isWeak() || !!net?.saveData;
+    },
+    () => true,
+  );
+}
+
+const IGNORED_KEYS = new Set([
+  "Tab",
+  "Escape",
+  "Shift",
+  "Control",
+  "Alt",
+  "Meta",
+  "CapsLock",
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+]);
+
+function ShutterCurtain({ maskId }: { maskId: string }) {
+  const [line1, line2] = lobby.hero.wordmarkLines;
+  return (
+    <div className={s.shutterInner} aria-hidden="true">
+      <div className={s.shutterBand} />
+      {/* Desktop / tablet: single edge-to-edge LOBBY.GG cut-out */}
+      <svg
+        className={`${s.shutterWordSvg} ${s.shutterWordDesktop}`}
+        viewBox="0 0 1000 250"
+        preserveAspectRatio="xMidYMid meet"
+        aria-hidden="true"
+      >
+        <defs>
+          <mask id={`${maskId}-d`} maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="250">
+            <rect width="1000" height="250" fill="white" />
+            <text
+              x="500"
+              y="218"
+              textAnchor="middle"
+              textLength="988"
+              lengthAdjust="spacingAndGlyphs"
+              className={s.shutterWordText}
+              fill="black"
+            >
+              {lobby.hero.wordmark}
+            </text>
+          </mask>
+        </defs>
+        <rect width="1000" height="250" className={s.shutterVeil} mask={`url(#${maskId}-d)`} />
+        <text
+          x="500"
+          y="218"
+          textAnchor="middle"
+          textLength="988"
+          lengthAdjust="spacingAndGlyphs"
+          className={`${s.shutterWordText} ${s.shutterWordRim}`}
+        >
+          {lobby.hero.wordmark}
+        </text>
+      </svg>
+
+      {/* Phone: two stacked lines (LOBBY / .GG) filling the full width, cut-out as before */}
+      <svg
+        className={`${s.shutterWordSvg} ${s.shutterWordMobile}`}
+        viewBox="0 0 1000 660"
+        preserveAspectRatio="xMidYMid meet"
+        aria-hidden="true"
+      >
+        <defs>
+          <mask id={`${maskId}-m`} maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="660">
+            <rect width="1000" height="660" fill="white" />
+            <text
+              x="500"
+              y="308"
+              textAnchor="middle"
+              textLength="968"
+              lengthAdjust="spacingAndGlyphs"
+              className={s.shutterWordTextMobile}
+              fill="black"
+            >
+              {line1}
+            </text>
+            <text
+              x="500"
+              y="622"
+              textAnchor="middle"
+              className={s.shutterWordTextMobile}
+              fill="black"
+            >
+              {line2}
+            </text>
+          </mask>
+        </defs>
+        <rect width="1000" height="660" className={s.shutterVeil} mask={`url(#${maskId}-m)`} />
+        <text
+          x="500"
+          y="308"
+          textAnchor="middle"
+          textLength="968"
+          lengthAdjust="spacingAndGlyphs"
+          className={`${s.shutterWordTextMobile} ${s.shutterWordRimMobile}`}
+        >
+          {line1}
+        </text>
+        <text
+          x="500"
+          y="622"
+          textAnchor="middle"
+          className={`${s.shutterWordTextMobile} ${s.shutterWordRimMobile}`}
+        >
+          {line2}
+        </text>
+      </svg>
+      <div className={s.shutterBand} />
+    </div>
+  );
+}
 
 /**
- * Pinned hero: the poker table deals a hand as you scroll, and the four steps of starting a
- * game night appear alongside (create → share code → bots fill seats → deal).
+ * Opening — ATTRACT MODE.
+ * Swarm runs live in a same-origin iframe and plays itself until the visitor grabs the stick.
+ * The LOBBY.GG wordmark is a real SVG mask cut-out: the live game shines sharp through the
+ * edge-to-edge letters and is dimmed around them. On takeover the shutter splits apart,
+ * the site top bar hides, and the Leave control sits bottom-centre clear of game controls.
  */
 export function Hero() {
-  const section = useRef<HTMLElement>(null);
-  const steps = useRef<HTMLOListElement>(null);
-  const intro = useRef({ v: 0 });
-  const scroll = useRef(0);
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const sectionRef = useRef<HTMLElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const promptRef = useRef<HTMLButtonElement>(null);
+  const playingRef = useRef(false);
 
-  const apply = useCallback(() => {
-    // The first cards are dealt on load; scrolling deals the rest.
-    progress.hero = Math.max(scroll.current, intro.current.v);
-    const items = steps.current?.children;
-    if (!items) return;
-    const active = Math.min(items.length - 1, Math.floor(progress.hero * items.length * 0.999));
-    for (let i = 0; i < items.length; i++) (items[i] as HTMLElement).dataset.on = i <= active ? "1" : "";
+  const [inView, setInView] = useState(true);
+  const [playing, setPlaying] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const stillAttract = useStillAttract();
+  const lenis = useLenis();
+
+  const sendToGame = useCallback((type: "takeover" | "attract") => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage({ type }, window.location.origin);
+    } catch {
+      // Ignore if iframe is not yet same-origin ready.
+    }
   }, []);
 
-  useSceneProgress(section, "hero", "top top", "bottom bottom", (p) => { scroll.current = p; apply(); });
+  const enterTakeover = useCallback(() => {
+    if (playingRef.current) return;
+    playingRef.current = true;
+    setPlaying(true);
+    lenis?.stop();
+    if (loaded) {
+      sendToGame("takeover");
+      iframeRef.current?.focus();
+    }
+  }, [lenis, loaded, sendToGame]);
 
+  const leaveTakeover = useCallback(() => {
+    if (!playingRef.current) return;
+    playingRef.current = false;
+    setPlaying(false);
+    sendToGame("attract");
+    iframeRef.current?.blur();
+    lenis?.start();
+    requestAnimationFrame(() => promptRef.current?.focus());
+  }, [lenis, sendToGame]);
+
+  // Hide the shared site top bar while playing; always restore on leave/unmount.
   useEffect(() => {
-    if (prefersReducedMotion()) return;
-    const t = gsap.to(intro.current, { v: 0.19, duration: 2.2, delay: 0.6, ease: "power2.inOut", onUpdate: apply });
-    return () => { t.kill(); };
-  }, [apply]);
+    if (playing) {
+      document.documentElement.dataset.lobbyPlaying = "1";
+    } else {
+      delete document.documentElement.dataset.lobbyPlaying;
+    }
+    return () => {
+      delete document.documentElement.dataset.lobbyPlaying;
+    };
+  }, [playing]);
+
+  // Pause/unmount attract iframe when scrolled off screen.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        setInView(entry.isIntersecting);
+        if (!entry.isIntersecting && !playingRef.current) {
+          setLoaded(false);
+        }
+      },
+      { threshold: 0.05 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Ensure Lenis is resumed if component unmounts while playing.
+  useEffect(() => {
+    return () => {
+      if (playingRef.current) {
+        playingRef.current = false;
+        lenis?.start();
+      }
+    };
+  }, [lenis]);
+
+  // Any key to take over (while at top and not typing/navigating top bar); Esc to leave.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (playingRef.current) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          leaveTakeover();
+        }
+        return;
+      }
+      if (!inView || window.scrollY > 120) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (IGNORED_KEYS.has(e.key) || /^F\d+$/.test(e.key)) return;
+
+      const active = document.activeElement as HTMLElement | null;
+      if (active?.closest("header, nav, footer, input, textarea, select")) return;
+
+      e.preventDefault();
+      enterTakeover();
+    };
+
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      if (playingRef.current && (e.data?.type === "attract" || e.data?.type === "leave")) {
+        leaveTakeover();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("message", onMessage);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("message", onMessage);
+    };
+  }, [inView, enterTakeover, leaveTakeover]);
+
+  const mountIframe = playing || (!stillAttract && inView);
+
+  const handleIframeLoad = () => {
+    setLoaded(true);
+    if (playingRef.current) {
+      sendToGame("takeover");
+      iframeRef.current?.focus();
+    }
+  };
 
   return (
-    <section ref={section} className={s.heroTrack} aria-labelledby="lobby-h">
+    <section
+      ref={sectionRef}
+      className={s.hero}
+      data-playing={playing ? "1" : ""}
+      aria-labelledby="lobby-h"
+    >
       <ViewTransition name={names.frame} share="morph" default="none">
-        <div className={s.heroPin}>
-          <Stage
-            className="absolute inset-0"
-            Scene={PokerScene}
-            camera={{ position: [0, 3.6, 4.9], fov: 38 }}
-            shadows
-            poster={<Poster src="/img/lobby/poster-poker.webp" />}
+        <div className={s.heroStage}>
+          {/* Poster always sits beneath for instant first paint, reduced motion, and weak GPUs. */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- static export LCP poster */}
+          <img
+            src={lobby.hero.posterSrc}
+            alt="Swarm arcade arena running live in Lobby.gg"
+            width={1920}
+            height={1080}
+            fetchPriority="high"
+            decoding="async"
+            className={s.heroPoster}
           />
-          <div className={s.heroShade} aria-hidden="true" />
-          <div className="relative z-10 mx-auto flex h-full max-w-[1600px] flex-col px-4 pt-24 pb-8 sm:px-8 sm:pb-12">
-            <Kicker>{lobby.hero.kicker}</Kicker>
+
+          {mountIframe ? (
+            <iframe
+              ref={iframeRef}
+              src={lobby.hero.iframeSrc}
+              title="Swarm playable arcade preview"
+              className={s.heroIframe}
+              data-loaded={loaded ? "1" : ""}
+              tabIndex={playing ? 0 : -1}
+              onLoad={handleIframeLoad}
+            />
+          ) : null}
+
+          {/* Two-blade shutter with real SVG mask cut-out: sharp game through letters, dimmed outside. */}
+          <div className={s.shutterTop} aria-hidden="true">
+            <ShutterCurtain maskId={`${uid}-top`} />
+          </div>
+          <div className={s.shutterBottom} aria-hidden="true">
+            <ShutterCurtain maskId={`${uid}-bot`} />
+          </div>
+
+          {/* Transparent click-catcher before takeover: wheel & touch scroll pass straight through. */}
+          {!playing ? (
+            <div
+              className={s.heroCatcher}
+              onClick={enterTakeover}
+              aria-hidden="true"
+            />
+          ) : null}
+
+          {/* Accessible heading + bottom line & prompt. Tears away on takeover. */}
+          <div className={s.heroHud} aria-hidden={playing}>
             <ViewTransition name={names.title} share="morph" default="none">
-              <h1 id="lobby-h" className={`${s.neon} mt-4 font-accent text-[clamp(3rem,11vw,10rem)] leading-[1] tracking-[0.02em]`}>
+              <h1 id="lobby-h" className={s.srOnly}>
                 {worlds.lobby.title}
               </h1>
             </ViewTransition>
-            <p className="mt-5 max-w-[22ch] font-display text-[clamp(1.5rem,3vw,2.6rem)] leading-[1.02] font-bold">
-              {lobby.hero.title} <span className={s.glowText}>{lobby.hero.titleAccent}</span>
-            </p>
-            <div className="mt-auto grid items-end gap-8 md:grid-cols-[1fr_auto]">
-              <div>
-                <p className="max-w-[44ch] text-base text-fg/85 sm:text-lg">{lobby.hero.lead}</p>
-                <ol ref={steps} className={s.steps}>
-                  {lobby.howItWorks.map((h, i) => (
-                    <li key={h.step}>
-                      <span className={s.stepNum}>{i + 1}</span>
-                      <span><b>{h.step}</b> <span className="text-muted">{h.body}</span></span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <div className="hidden md:block"><PlayButton size="xl" /></div>
+
+            <div className={s.heroBottom}>
+              <p className={s.heroLine}>{lobby.hero.line}</p>
+              <button
+                ref={promptRef}
+                type="button"
+                className={s.heroPrompt}
+                onClick={enterTakeover}
+                tabIndex={playing ? -1 : 0}
+              >
+                <span className={s.promptDot} aria-hidden="true" />
+                <span className={s.promptDesktop}>{lobby.hero.promptDesktop}</span>
+                <span className={s.promptTouch}>{lobby.hero.promptTouch}</span>
+              </button>
             </div>
           </div>
+
+          {/* Visible Leave control during live takeover, anchored bottom centre clear of game HUD. */}
+          {playing ? (
+            <div className={s.leaveBar}>
+              <button type="button" className={s.leaveBtn} onClick={leaveTakeover}>
+                <span>{lobby.hero.leave}</span>
+                <kbd className={s.leaveKey}>{lobby.hero.leaveKey}</kbd>
+              </button>
+            </div>
+          ) : null}
         </div>
       </ViewTransition>
     </section>

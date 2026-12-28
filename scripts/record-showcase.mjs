@@ -2,7 +2,7 @@
 // Smooth showcase recordings: real GPU (Intel ANGLE/GL), CDP screencast JPEG frames with timestamps → CFR 30fps mp4.
 import { mkdir, writeFile, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
-import { chromium } from "/home/rainar/pavlohavras73.github.io/node_modules/playwright-core/index.mjs";
+import { chromium } from "playwright-core";
 const OUT = process.argv[2], BASE = "http://127.0.0.1:4173", W = 1280, H = 800, DUR = 7.5;
 const b = await chromium.launch({ executablePath: "/usr/bin/chromium", args: ["--use-gl=angle", "--use-angle=gl", "--enable-gpu", "--ignore-gpu-blocklist", "--force-device-scale-factor=1"] });
 for (const slug of (process.argv[3] ? process.argv[3].split(",") : ["nexa-ai", "aeroflux-fpv", "quant-terminal", "automind", "botforge", "voxdesk", "aerorace"])) {

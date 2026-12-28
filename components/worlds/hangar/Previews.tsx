@@ -1,4 +1,4 @@
-import { drones, classLabel, jarvis, lobby, webProjects } from "@/content";
+import { jarvis, lobby, webProjects } from "@/content";
 import s from "./hangar.module.css";
 
 // Decorative mini-worlds inside each door (aria-hidden by the caller). Pure CSS motion.
@@ -21,35 +21,24 @@ export function LobbyPreview() {
       <div className={s.chips}>
         {chips.map((c, n) => <i key={n} className={s.chip} style={{ ["--c" as string]: c, ["--n" as string]: n }} />)}
       </div>
-      <span className="sr-only">{lobby.featured.map((f) => f.name).join(", ")}</span>
+      <span className="sr-only">Swarm, Pursuit, Poker, Mafia</span>
     </div>
   );
 }
 
 export function FpvPreview() {
-  const d = drones[0];
   return (
-    <div className={s.preview}>
-      <div className={s.osd}>
-        <div className={s.horizon}><b /><b /><b /><b /></div>
-        <div className={s.cross} />
-        <div className={s.tl}>
-          <span>{d.name.toUpperCase()}</span>
-          <span>{classLabel[d.cls].toUpperCase()}</span>
-          <span>{d.cells}S · {d.mah} MAH</span>
-        </div>
-        <div className={s.tr}>
-          <span className={s.rec}>● REC</span>
-          <span>{d.massG} G</span>
-          <span>{d.kv.toLocaleString("en-US")} KV</span>
-        </div>
-      </div>
+    <div className={`${s.preview} ${s.twoWorlds}`}>
+      {/* eslint-disable @next/next/no-img-element -- static export, already sized */}
+      <img src="/video/fpv/door-nave.webp" alt="" width={960} height={540} loading="lazy" decoding="async" />
+      <img src="/video/fpv/door-slums.webp" alt="" width={960} height={540} loading="lazy" decoding="async" />
+      {/* eslint-enable @next/next/no-img-element */}
     </div>
   );
 }
 
 export function JarvisPreview() {
-  const lines = jarvis.automations.filter((a) => a.kind === "daily").slice(1, 5).map((a) => ({ time: a.at![0], name: a.name }));
+  const lines = jarvis.automationThemes.flatMap((g) => g.items.map((name) => ({ when: g.when, name }))).filter((_, i) => i % 2 === 0).slice(0, 4);
   return (
     <div className={s.preview}>
       <div className={s.orb}>
@@ -58,7 +47,7 @@ export function JarvisPreview() {
       </div>
       <ul className={s.sched}>
         {lines.map((l, n) => (
-          <li key={l.name} style={{ ["--n" as string]: n }}><span>{l.time}</span>{l.name}</li>
+          <li key={l.name} style={{ ["--n" as string]: n }}><span>{l.when}</span>{l.name}</li>
         ))}
       </ul>
     </div>

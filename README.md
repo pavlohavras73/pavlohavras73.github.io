@@ -8,7 +8,7 @@ A hangar with doors: a short home page, and a separate world with its own art di
 |---|---|
 | `/` | Hangar: who I am, and the doors |
 | `/lobby/` | Lobby.gg, multiplayer browser games |
-| `/fpv/` | FPV drone simulator |
+| `/fpv/` | FPV-Sim, a drone flight game (in progress) |
 | `/jarvis/` | Jarvis, my personal AI agent |
 | `/web/` | Web showcase: seven sites |
 

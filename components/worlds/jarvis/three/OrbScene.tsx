@@ -1,8 +1,13 @@
 "use client";
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { isPhone, isWeak } from "@/lib/three/support";
+import { onTheme, themeColor } from "@/lib/theme";
 import { pulse } from "../pulse";
+
+// Noise runs per vertex, so the vertex count is the cost: ~20k triangles on light devices, ~85k otherwise.
+const LIGHT = isWeak() || isPhone();
 
 // A calm, breathing sphere: simplex-noise displacement + fresnel rim. It "speaks" when the page
 // kicks pulse.energy (a message arrives, a diagram node lights up) and leans toward the pointer.
@@ -69,11 +74,18 @@ export default function OrbScene() {
   const uniforms = useMemo(() => ({
     uTime: { value: 0 },
     uEnergy: { value: 0 },
-    uCore: { value: new THREE.Color("#2b6f61") },
-    uRim: { value: new THREE.Color("#8cf5d2") },
+    uCore: { value: new THREE.Color() },
+    uRim: { value: new THREE.Color() },
   }), []);
+  const dust = useRef<THREE.PointsMaterial>(null);
+  useEffect(() => onTheme(() => {
+    const [r, g, b] = themeColor("accent").map((v) => v / 255);
+    uniforms.uRim.value.setRGB(r, g, b);
+    uniforms.uCore.value.setRGB(r * 0.4, g * 0.4, b * 0.4);
+    dust.current?.color.set(`rgb(${themeColor("fg").join()})`);
+  }), [uniforms]);
   const haloGeo = useMemo(() => {
-    const n = 900, pos = new Float32Array(n * 3);
+    const n = LIGHT ? 350 : 900, pos = new Float32Array(n * 3);
     let s = 7;
     const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     for (let i = 0; i < n; i++) {
@@ -102,11 +114,11 @@ export default function OrbScene() {
   return (
     <>
       <mesh ref={mesh}>
-        <icosahedronGeometry args={[1, 64]} />
+        <icosahedronGeometry args={[1, LIGHT ? 31 : 64]} />
         <shaderMaterial vertexShader={vert} fragmentShader={frag} uniforms={uniforms} transparent depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
       <points ref={halo} geometry={haloGeo}>
-        <pointsMaterial size={0.012} color="#cfe9df" transparent opacity={0.45} sizeAttenuation depthWrite={false} />
+        <pointsMaterial ref={dust} size={0.012} transparent opacity={0.45} sizeAttenuation depthWrite={false} />
       </points>
     </>
   );

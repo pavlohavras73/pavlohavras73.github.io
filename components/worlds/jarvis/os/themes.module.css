@@ -1,0 +1,24 @@
+/* Theme picker: every icon is a tiny window painted in its own theme. */
+.picker { border: 0; margin: 0; padding: 0; min-width: 0; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-bottom: 14px; font-family: var(--f-mono); font-size: 12px; }
+.label { margin: 0; color: var(--muted); }
+.label b { font-weight: 400; color: var(--fg); }
+.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 9px; }
+.icon {
+  position: relative; display: flex; flex-direction: column; justify-content: space-between;
+  height: 30px; padding: 7px 6px 6px; border-radius: 4px; cursor: pointer;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 24%, transparent);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s;
+}
+.icon input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.icon i { display: block; width: 60%; height: 3px; background: currentColor; }
+.icon span { display: flex; gap: 3px; }
+.icon span b { flex: 1; height: 5px; }
+.icon:hover { transform: translateY(-4px); }
+.icon:has(:checked) { box-shadow: 0 0 0 2px var(--bg-2), 0 0 0 4px var(--fg); }
+.icon:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 6px; }
+.credit { font-size: 11px; color: var(--muted); }
+.credit:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 4px; }
+
+@media (max-width: 899px) { .row { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 10px; } .icon { height: 36px; } }
+@media (prefers-reduced-motion: reduce) { .icon { transition: none; } .icon:hover { transform: none; } }

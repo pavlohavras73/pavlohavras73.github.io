@@ -118,22 +118,13 @@
   transform: translateY(calc(var(--n) * -7px)); animation: chip 3.2s ease-in-out infinite; animation-delay: calc(var(--n) * 0.12s); }
 @keyframes chip { 50% { transform: translateY(calc(var(--n) * -9px - 4px)); } }
 
-/* FPV: goggle OSD */
-.fpv { --door-bg: #030403; --door-fg: #e4f1e4; --door-muted: #8fa391; --door-accent: #3dff8e; --door-font: var(--pf-fpv); }
-.osd { position: absolute; inset: 0; font-family: var(--f-mono); color: #3dff8e; font-size: 11px; letter-spacing: 0.08em; }
-.osd::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.35) 0 1px, transparent 1px 3px); }
-.horizon { position: absolute; left: 50%; top: 42%; width: 70%; height: 0; transform: translateX(-50%); animation: bank 6s ease-in-out infinite; }
-.horizon::before { content: ""; position: absolute; left: 0; right: 0; top: 0; border-top: 1px solid rgb(61 255 142 / 0.75); }
-.horizon b { position: absolute; left: 22%; right: 22%; border-top: 1px dashed rgb(61 255 142 / 0.35); }
-.horizon b:nth-child(1) { top: -38px; } .horizon b:nth-child(2) { top: 38px; } .horizon b:nth-child(3) { top: -76px; } .horizon b:nth-child(4) { top: 76px; }
-@keyframes bank { 0%, 100% { transform: translateX(-50%) rotate(-7deg) translateY(-6px); } 50% { transform: translateX(-50%) rotate(6deg) translateY(10px); } }
-.cross { position: absolute; left: 50%; top: 42%; width: 26px; height: 26px; transform: translate(-50%, -50%); border: 1px solid #ffb020; border-radius: 50%; }
-.cross::before, .cross::after { content: ""; position: absolute; background: #ffb020; }
-.cross::before { left: -14px; right: -14px; top: 50%; height: 1px; } .cross::after { top: -14px; bottom: -14px; left: 50%; width: 1px; }
-.tl, .tr { position: absolute; top: 58px; display: grid; gap: 4px; }
-.tl { left: 22px; } .tr { right: 22px; text-align: right; }
-.rec { color: #ff4a3d; animation: blink 1.2s steps(2, start) infinite; }
-@keyframes blink { to { visibility: hidden; } }
+/* FPV-Sim: neon over gothic, cut by a diagonal that swings */
+.fpv { --door-bg: #07070c; --door-fg: #fff; --door-muted: #d3d0de; --door-accent: #ff4a2f; --door-font: var(--pf-fpv); }
+.twoWorlds img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.twoWorlds img + img { clip-path: polygon(0 0, 100% 0, 100% 30%, 0 58%); animation: cutSwing 9s ease-in-out infinite; }
+.twoWorlds::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(7 7 12 / 0.7), transparent 24%, transparent 46%, rgb(7 7 12 / 0.92)); }
+@keyframes cutSwing { 50% { clip-path: polygon(0 0, 100% 0, 100% 62%, 0 36%); } }
+@media (prefers-reduced-motion: reduce) { .twoWorlds img + img { animation: none; } }
 
 /* Jarvis: calm orb + schedule */
 .jarvis { --door-bg: #05070a; --door-fg: #dde6ee; --door-muted: #8995a3; --door-accent: #8cf5d2; --door-font: var(--pf-jarvis); }
@@ -150,7 +141,7 @@
 /* Web: paper + scrolling names */
 /* door titles carry their world's character */
 .lobby .doorTitle { font-weight: 400; color: #fff4f8; text-shadow: 0 0 3px #fff, 0 0 10px #ff3d7f, 0 0 26px #ff3d7f; font-size: clamp(1.9rem, 3.4vw, 3.6rem); font-size: clamp(1.4rem, 12cqi, 3.6rem); line-height: 1.05; }
-.fpv .doorTitle { text-transform: uppercase; letter-spacing: -0.02em; }
+.fpv .doorTitle { font-weight: 400; }
 .jarvis .doorTitle { font-weight: 900; text-shadow: 0 0 22px rgb(140 245 210 / 0.45); }
 .web .doorTitle { text-transform: uppercase; }
 .web { --door-bg: #0b0b0c; --door-fg: #f2f2ee; --door-muted: #a3a39b; --door-accent: #c6ff1a; --door-font: var(--pf-web); }

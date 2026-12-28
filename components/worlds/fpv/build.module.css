@@ -1,0 +1,17 @@
+.build { max-width: 1600px; margin: 0 auto; padding: 120px 16px 0; }
+.district { margin: 0; font-family: var(--f-display); font-size: clamp(2.5rem, 7.1vw, 7.2rem); line-height: 0.98; color: var(--fg); }
+.district b { font-weight: 400; color: var(--accent); }
+.code { margin-top: 130px; display: grid; gap: 36px; }
+.total { margin: 0; max-width: 46ch; font-size: clamp(1.25rem, 1.7vw, 1.65rem); line-height: 1.35; }
+/* one strip, cut in proportion to the lines of code */
+.strip { margin: 34px 0 0; padding: 0; list-style: none; display: grid; gap: 14px; font-size: 1.1rem; line-height: 1.25; }
+.strip i { display: block; height: 46px; margin-bottom: 10px; background: var(--fg); }
+.strip li:nth-child(2) i { background: var(--accent); } .strip li:nth-child(3) i { background: #8d887c; } .strip li:nth-child(4) i { background: #55524b; }
+.strip b { display: block; font-weight: 600; font-size: 1.7rem; line-height: 1; }
+.facts { margin: 54px 0 0; border-top: 2px solid var(--fg); }
+.facts div { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 1.2rem; }
+.facts dd { margin: 0; flex: none; font-weight: 600; font-size: 1.8rem; line-height: 1; }
+.measured { margin: 16px 0 0; font-size: 1.05rem; color: var(--muted); }
+@media (min-width: 640px) { .build { padding-inline: 32px; } }
+@media (min-width: 900px) { .code { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } .strip { display: flex; gap: 4px; } .strip li { flex: var(--w) 1 0; min-width: 96px; } }
+@media (max-width: 899px) { .strip i { height: 22px; width: calc(var(--w) / 323 * 1%); } }

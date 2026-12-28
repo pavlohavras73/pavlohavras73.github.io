@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../styles/themes.css";
 @import "../styles/worlds.css";
 @import "../styles/reveal.css";
 
@@ -81,6 +82,11 @@ html.lenis, html.lenis body { height: auto; }
 ::view-transition-group(.morph) { animation-duration: 0.7s; animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1); }
 ::view-transition-image-pair(.morph) { animation-name: vt-blur; }
 @keyframes vt-blur { 35% { filter: blur(4px); } }
+
+/* Jarvis theme switch: the new page opens as a circle over the old one (ThemePicker.tsx). */
+html.theme-wipe, html.theme-wipe * { transition: none !important; }
+html.theme-wipe::view-transition-old(root), html.theme-wipe::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.theme-wipe::view-transition-new(root) { z-index: 1; }
 
 /* Reduced motion = calm, not frozen. Each world switches off what travels or spins (parallax,
    pinned flights, smooth-scroll, spinning stickers) in its own CSS; colour, glow, fades, text

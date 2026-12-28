@@ -1,13 +1,14 @@
 import { webPage } from "@/content";
 import { ContactForm } from "@/components/shell/ContactForm";
-import { Hero, Index, Tape } from "@/components/worlds/web/Web";
+import { Drops } from "@/components/worlds/web/Drops";
+import { Hero, Tape } from "@/components/worlds/web/Web";
 import s from "@/components/worlds/web/web.module.css";
 
 export default function WebPage() {
   return (
     <>
       <Hero />
-      <Index />
+      <Drops />
       <section id="contact" aria-labelledby="web-cta-h" className={`${s.cta} scroll-mt-16`}>
         <Tape items={["order a site", "landing pages", "product sites", "app front ends", "order a site"]} tone="orange" angle={-2} />
         <div className={s.ctaInner}>

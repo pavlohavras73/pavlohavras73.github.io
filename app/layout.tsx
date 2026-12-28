@@ -3,6 +3,7 @@ import Script from "next/script";
 import { site } from "@/content";
 import { LenisProvider } from "@/lib/motion/LenisProvider";
 import { TransitionProvider } from "@/components/shell/TransitionProvider";
+import { THEME_GATE } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -37,8 +38,9 @@ const PERSON = JSON.stringify({
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: THEME_GATE }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: PERSON }} />
         <Script src="/a.js" strategy="afterInteractive" />
         <LenisProvider>

@@ -23,6 +23,13 @@ export function isPhone(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(pointer: coarse), (max-width: 767px)").matches;
 }
 
+/** Few cores or little memory: 3D scenes and canvas effects draw a lighter version. */
+export function isWeak(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  return (nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory || 8) <= 4;
+}
+
 /** Run after the first paint and when the main thread is idle (Safari has no requestIdleCallback). */
 export function afterFirstPaint(cb: () => void): () => void {
   let cancelled = false;

@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head><script>try{localStorage.setItem("jg_lang","en")}catch(e){}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Swarm — Lobby.gg</title>
+<link rel="icon" type="image/svg+xml" href="/play/static/favicon.svg">
+<link rel="stylesheet" href="/play/static/theme.css">
+<link rel="stylesheet" href="/play/static/solo/kit.css">
+<meta name="theme-color" content="#07070c">
+<style>
+  /* Swarm-specific dark arena styling */
+  .ic {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+  }
+  #menuOverlay {
+    background:
+      radial-gradient(80% 50% at 50% 105%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 65%),
+      rgba(7, 7, 12, 0.54);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+  body:not(.solo-playing) .sw-stage-hud,
+  body:not(.solo-playing) .sw-action-dock,
+  body:not(.solo-playing) .sw-xp-bar {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .sw-xp-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: rgba(8, 8, 16, 0.85);
+    z-index: 6;
+    pointer-events: none;
+  }
+  .sw-xp-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #00f0ff, #ff2e63);
+    box-shadow: 0 0 12px #00f0ff;
+    transition: width 0.12s linear;
+  }
+  .sw-stage-hud {
+    position: absolute;
+    top: 10px;
+    z-index: 7;
+    display: flex;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .sw-stage-hud.side-left { left: 10px; }
+  .sw-stage-hud.side-right { right: 10px; }
+  .sw-stage-hud button {
+    pointer-events: auto;
+    min-width: 44px;
+    min-height: 44px;
+    background: rgba(12, 14, 24, 0.94);
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Thumb Action Dock (Skill, Dash, Call Boss) — respects left/right hand setting */
+  .sw-action-dock {
+    position: absolute;
+    bottom: 14px;
+    z-index: 7;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .sw-action-dock.side-left { left: 12px; align-items: flex-start; }
+  .sw-action-dock.side-right { right: 12px; align-items: flex-end; }
+  .sw-act-row {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .sw-act-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 56px;
+    min-height: 56px;
+    padding: 6px 8px;
+    border-radius: 14px;
+    background: rgba(12, 14, 24, 0.88);
+    border: 2px solid var(--ac, #00f0ff);
+    color: #f8fafc;
+    font-family: var(--display);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    touch-action: manipulation;
+    user-select: none;
+  }
+  .sw-act-btn.cd {
+    opacity: 0.55;
+    border-color: rgba(148, 163, 184, 0.45);
+  }
+  .sw-act-btn .sw-cd-num {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(7, 7, 12, 0.72);
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 900;
+    color: #ffd23f;
+  }
+  .sw-act-btn .sw-cd-num:empty { display: none; }
+  .sw-boss-call-btn {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: rgba(46, 12, 26, 0.92);
+    border: 1.5px solid #ff2e63;
+    color: #ffd23f;
+    font-family: var(--display);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    box-shadow: 0 4px 16px rgba(255, 46, 99, 0.3);
+    touch-action: manipulation;
+  }
+
+  .sw-banner {
+    position: absolute;
+    top: 54px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 8;
+    max-width: calc(100% - 24px);
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(12, 12, 22, 0.94);
+    border: 1.5px solid #ffd23f;
+    color: #ffd23f;
+    font-family: var(--display);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .sw-banner.on { opacity: 1; }
+
+  /* Difficulty selector in menu */
+  .sw-diff-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .sw-diff-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 44px;
+    padding: 6px 8px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    color: var(--ink);
+    font-family: var(--display);
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .sw-diff-btn.on {
+    border-color: var(--dc, #38bdf8);
+    background: color-mix(in srgb, var(--dc, #38bdf8) 18%, var(--surface));
+    color: var(--dc, #38bdf8);
+  }
+  .sw-diff-btn.locked {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .sw-heroes {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    max-height: 210px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .sw-hero-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    min-height: 52px;
+    border-radius: 13px;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    text-align: left;
+  }
+  .sw-hero-btn.on {
+    border-color: var(--hc, #00f0ff);
+    background: color-mix(in srgb, var(--hc, #00f0ff) 16%, var(--surface));
+    box-shadow: 0 0 16px color-mix(in srgb, var(--hc, #00f0ff) 28%, transparent);
+  }
+  .sw-hero-cv {
+    width: 46px; height: 46px;
+    border-radius: 10px;
+    flex: none;
+    background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--hc, #00f0ff) 24%, #182032), #0c101a 88%);
+    border: 1.5px solid color-mix(in srgb, var(--hc, #00f0ff) 72%, transparent);
+  }
+  .sw-hero-btn b { display: block; font-size: 12px; font-weight: 900; }
+  .sw-hero-btn small { display: block; font-size: 10.5px; color: var(--dim); line-height: 1.2; margin-top: 2px; }
+
+  .sw-loadout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .sw-slot {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 7px;
+    border-radius: 9px;
+    background: rgba(8, 8, 16, 0.8);
+    border: 1px solid var(--line);
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .sw-slot.evo {
+    border-color: #ffd23f;
+    background: rgba(255, 210, 63, 0.16);
+    color: #ffd23f;
+  }
+  .sw-slot.asc {
+    border-color: #ff2e63;
+    background: rgba(255, 46, 99, 0.2);
+    color: #ffd23f;
+  }
+  .sw-slot.relic {
+    border-color: #a78bfa;
+    background: rgba(167, 139, 250, 0.16);
+    color: #e9d5ff;
+  }
+
+  /* Level-Up / Relic / Cursed Altar 1-of-3 Overlay */
+  #upgradeOverlay { z-index: 45; }
+  .sw-upg-box {
+    width: min(700px, 100%);
+    max-height: 92dvh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: center;
+    padding: 4px;
+  }
+  .sw-upg-box h2 {
+    margin: 0;
+    font-family: var(--display);
+    font-size: clamp(18px, 4.5vw, 26px);
+    text-transform: uppercase;
+    color: #ffd23f;
+    text-shadow: 0 0 18px rgba(255, 210, 63, 0.45);
+  }
+  .sw-upg-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+  }
+  .sw-upg-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 16px 12px 14px;
+    min-height: 142px;
+    border-radius: 16px;
+    background: var(--panel);
+    border: 2px solid var(--uc, var(--line-hi));
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    text-align: center;
+  }
+  .sw-upg-card:hover, .sw-upg-card:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 0 24px color-mix(in srgb, var(--uc, #00f0ff) 45%, transparent);
+  }
+  .sw-upg-card.evo {
+    border-color: #ffd23f;
+    background: linear-gradient(180deg, rgba(255, 210, 63, 0.18), rgba(15, 15, 24, 0.96));
+  }
+  .sw-upg-card.asc {
+    border-color: #ff2e63;
+    background: linear-gradient(180deg, rgba(255, 46, 99, 0.24), rgba(15, 15, 24, 0.96));
+  }
+  .sw-upg-card.relic {
+    border-color: #a78bfa;
+    background: linear-gradient(180deg, rgba(167, 139, 250, 0.22), rgba(15, 15, 24, 0.96));
+  }
+  .sw-upg-key {
+    position: absolute;
+    top: 8px; left: 10px;
+    width: 24px; height: 24px;
+    border-radius: 7px;
+    background: rgba(255,255,255,0.1);
+    font-size: 12px; font-weight: 900;
+    display: grid; place-items: center;
+  }
+  .sw-upg-tag {
+    position: absolute;
+    top: 8px; right: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px; font-weight: 900;
+    background: var(--uc, #00f0ff);
+    color: #07070c;
+  }
+  .sw-upg-ic { font-size: 30px; line-height: 1; margin-top: 10px; }
+  .sw-upg-card b { font-family: var(--display); font-size: 13px; text-transform: uppercase; }
+  .sw-upg-card small { font-size: 11.5px; color: var(--dim); line-height: 1.35; }
+
+  /* Endless arena picker in Victory modal */
+  .sw-endless-arenas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 8px 0 4px;
+  }
+  .sw-ar-chip {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .sw-ar-chip.on {
+    border-color: #00f0ff;
+    background: rgba(0, 240, 255, 0.16);
+    color: #00f0ff;
+  }
+
+  /* Shop list */
+  .sw-shop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(144px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+    text-align: left;
+  }
+  .sw-shop-item {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 10px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .sw-shop-item b { font-size: 13px; }
+  .sw-shop-item small { font-size: 11px; color: var(--dim); }
+  .sw-shop-btn {
+    min-height: 44px;
+    border-radius: 10px;
+    background: var(--accent2);
+    color: #07070c;
+    font-size: 12px;
+    font-weight: 900;
+    padding: 0 10px;
+  }
+  .sw-shop-btn:disabled { opacity: 0.38; cursor: default; }
+
+  .sw-sub-time {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .sw-sub-lbl {
+    white-space: nowrap;
+  }
+
+  /* 360px narrow portrait & 844x390 landscape safety */
+  @media (max-width: 480px) {
+    .sw-sub-cap { display: none; }
+    .solo-sub {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      line-height: 1.15;
+    }
+  }
+  @media (max-width: 420px) {
+    .solo-top { padding: 4px 6px; gap: 5px; }
+    .solo-top .solo-icon-btn { min-width: 44px; min-height: 44px; padding: 0 8px; }
+    .solo-head-mid { gap: 5px; padding: 0 2px; }
+    .solo-score-pill { gap: 7px; padding: 5px 8px; }
+    .solo-stat-mini .v { font-size: 15px; }
+    .sw-diff-btn { font-size: 10px; padding: 4px; }
+    .sw-heroes { grid-template-columns: 1fr; max-height: 175px; }
+    .sw-upg-cards { grid-template-columns: 1fr; }
+    .sw-upg-card { min-height: 104px; padding: 12px 10px; }
+  }
+  @media (max-height: 440px) {
+    .solo-menu-box { max-height: 96dvh; overflow-y: auto; padding: 10px 14px; gap: 6px; }
+    .solo-hero h1 { font-size: 20px; }
+    .solo-hero p { display: none; }
+    .sw-heroes { max-height: 112px; }
+    .sw-action-dock { bottom: 8px; }
+    .sw-act-btn { min-width: 48px; min-height: 48px; }
+    .sw-upg-cards { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .sw-upg-card { min-height: 112px; padding: 10px 8px; }
+  }
+</style>
+<meta name="robots" content="noindex"><style>.solo-side{display:none!important}.solo-app{display:block!important}.solo-stage{position:fixed!important;inset:0!important}html.attract .solo-top,html.attract .solo-side,html.attract .solo-overlay,html.attract .solo-bar,html.attract .sw-xp-bar,html.attract .sw-stage-hud,html.attract .sw-action-dock{display:none!important}html.attract .solo-app{display:block!important}html.attract .solo-stage{position:fixed!important;inset:0!important}</style></head>
+<body data-game="swarm">
+<div class="solo-app">
+  <header class="solo-top">
+    <a class="solo-icon-btn" href="/lobby/" target="_top" data-i18n-aria="back_games" aria-label="Games">‹ <span class="solo-back-lbl" data-i18n="back_games">Игры</span></a>
+    <div class="solo-head-mid">
+      <div class="solo-title-block">
+        <div class="solo-title" data-i18n="title">Рой</div>
+        <div class="solo-sub" id="hudSub"><span class="sw-sub-lbl">Этап 1</span> <span class="sw-sub-sep">•</span> <span class="sw-sub-time">0:00<span class="sw-sub-cap"> / 4:00</span></span></div>
+      </div>
+      <div class="solo-score-pill">
+        <div class="solo-stat-mini primary"><span class="l" data-i18n="lvl">Ур</span><span class="v" id="hudLvl">1</span></div>
+        <div class="solo-stat-mini"><span class="l" data-i18n="kills">Убито</span><span class="v" id="hudKills">0</span></div>
+        <div class="solo-stat-mini"><span class="l" data-i18n="coins">Монеты</span><span class="v" id="hudCoins">0</span></div>
+      </div>
+    </div>
+    <button class="solo-icon-btn" id="btnSettings" type="button" data-i18n-aria="settings" aria-label="Settings">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+
+  <main class="solo-stage" id="stage">
+    <canvas id="glCv" data-i18n-aria="board_aria" aria-label="Swarm arena"></canvas>
+    <canvas id="hudCv" style="pointer-events:none"></canvas>
+    <div class="sw-xp-bar"><div class="sw-xp-fill" id="xpFill"></div></div>
+    <div class="sw-stage-hud side-left" id="stageHud">
+      <button class="solo-icon-btn" id="btnPauseHud" type="button" data-i18n-aria="paused" aria-label="Pause">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+      </button>
+    </div>
+    <div class="sw-action-dock side-left" id="actionDock">
+      <button class="sw-boss-call-btn" id="btnCallBoss" type="button" style="display:none">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a7 7 0 0 0-7 7c0 2.6 1.4 4.6 3 5.7V19a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-3.3c1.6-1.1 3-3.1 3-5.7a7 7 0 0 0-7-7z"/><circle cx="9.2" cy="10.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10.5" r="1.3" fill="currentColor" stroke="none"/><path d="M10 17v3M14 17v3"/></svg>
+        <span data-i18n="btn_call_boss">Босс +25%</span>
+      </button>
+      <div class="sw-act-row">
+        <button class="sw-act-btn" id="btnSkill" type="button" style="--ac:#00f0ff">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13,2 4,14 11,14 10,22 20,10 13,10"/></svg>
+          <span id="btnSkillLbl" data-i18n="btn_skill">Навык</span>
+          <span class="sw-cd-num" id="skillCdNum"></span>
+        </button>
+        <button class="sw-act-btn" id="btnDash" type="button" style="--ac:#ffd23f">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h11M11 6l6 6-6 6M19 6v12"/></svg>
+          <span data-i18n="btn_dash">Рывок</span>
+          <span class="sw-cd-num" id="dashCdNum"></span>
+        </button>
+      </div>
+    </div>
+    <div class="sw-banner" id="swBanner"></div>
+  </main>
+
+  <aside class="solo-side" id="sidePanel">
+    <div class="solo-side-card">
+      <h4 data-i18n="title">Рой</h4>
+      <div class="solo-side-stats">
+        <div class="solo-side-stat hi"><div class="l" data-i18n="time">Время</div><div class="v" id="sideTime">0:00</div></div>
+        <div class="solo-side-stat"><div class="l" data-i18n="kills">Убито</div><div class="v" id="sideKills">0</div></div>
+        <div class="solo-side-stat"><div class="l" data-i18n="hp">HP</div><div class="v" id="sideHp">100/100</div></div>
+        <div class="solo-side-stat"><div class="l" data-i18n="coins">Монеты</div><div class="v" id="sideCoins">0</div></div>
+      </div>
+    </div>
+    <div class="solo-side-card">
+      <h4 id="sideLoadoutLbl" data-i18n="arsenal">Арсенал</h4>
+      <div class="sw-loadout" id="sideLoadout"></div>
+    </div>
+    <div class="solo-side-card">
+      <h4 data-i18n="controls">Управление</h4>
+      <div class="solo-side-actions">
+        <button class="solo-act" id="sideRestart" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg> <span data-i18n="restart">Заново</span></button>
+        <button class="solo-act" id="sideMenu" type="button" data-i18n="menu">Меню</button>
+      </div>
+      <p class="solo-side-keys" data-i18n="keys_hint" style="margin-top:8px"></p>
+    </div>
+  </aside>
+
+  <div class="solo-bar" id="soloBar"></div>
+</div>
+
+<!-- Menu Overlay -->
+<section class="solo-overlay on" id="menuOverlay">
+  <div class="solo-menu-box">
+    <div class="solo-menu-top">
+      <a class="solo-icon-btn" href="/lobby/" target="_top" data-i18n-aria="back_games" aria-label="Games">‹ <span class="solo-back-lbl" style="display:inline" data-i18n="back_games">Игры</span></a>
+      <button class="solo-icon-btn" id="menuSettings" type="button" data-i18n-aria="settings" aria-label="Settings">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+    <div class="solo-hero">
+      <h1 data-i18n="title">Рой</h1>
+      <p data-i18n="pitch"></p>
+    </div>
+    <div class="sw-diff-row" id="diffRow"></div>
+    <div class="sw-heroes" id="heroGrid"></div>
+    <div class="solo-modes">
+      <button class="solo-mode-btn" id="mContinue" type="button" style="--mc:#2ee59d;display:none">
+        <span class="ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,4 20,12 6,20" fill="currentColor" stroke="none"/></svg></span>
+        <span><b data-i18n="continue_run"></b><small data-i18n="continue_d"></small></span>
+        <span class="meta" id="mContinueMeta"></span>
+      </button>
+      <button class="solo-mode-btn" id="mPlay" type="button" style="--mc:#ff2e63">
+        <span class="ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></span>
+        <span><b data-i18n="play"></b><small data-i18n="play_d"></small></span>
+        <span class="meta" id="mPlayMeta"></span>
+      </button>
+      <button class="solo-mode-btn" id="mShop" type="button" style="--mc:#ffd23f">
+        <span class="ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M5 12h14"/><circle cx="12" cy="12" r="9"/></svg></span>
+        <span><b data-i18n="shop"></b><small data-i18n="shop_d"></small></span>
+        <span class="meta" id="mShopMeta"></span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- Level-Up / Boss Relic / Cursed Altar 1-of-3 Overlay -->
+<section class="solo-overlay" id="upgradeOverlay">
+  <div class="sw-upg-box">
+    <h2 id="upgTitle" data-i18n="choose_upg">Выбери улучшение</h2>
+    <div class="sw-upg-cards" id="upgCards"></div>
+    <button class="solo-sub-btn" id="btnReroll" type="button" style="display:none;align-self:center;min-height:44px"></button>
+  </div>
+</section>
+
+<script src="/play/static/sfx.js"></script>
+<script src="/play/static/ui.js"></script>
+<script src="/play/static/arcade_fx.js"></script>
+<script src="/play/static/solo/kit.js"></script>
+<script src="/play/static/solo/shop.js"></script>
+<script src="/play/static/swarm/data.js"></script>
+<script src="/play/static/swarm/atlas.js"></script>
+<script src="/play/static/swarm/gl.js"></script>
+<script src="/play/static/swarm/sim.js"></script>
+<script src="/play/static/swarm/game.js"></script>
+</body>
+</html>

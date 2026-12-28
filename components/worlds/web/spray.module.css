@@ -1,0 +1,44 @@
+/* Spray tool on the Web hero: nozzle cursor + a cap rack panel. */
+.nozzle { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; opacity: 0; transition: opacity 0.15s;
+  width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  border-radius: 50%; border: 1.5px solid var(--c); box-shadow: 0 0 14px -2px var(--c), inset 0 0 10px -4px var(--c); }
+.nozzle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--c); }
+
+.panel { position: absolute; z-index: 5; right: 16px; top: 96px; width: min(300px, calc(100vw - 32px));
+  display: grid; gap: 10px; padding: 14px 14px 12px; border-radius: 14px;
+  background: rgb(14 14 14 / 0.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgb(242 242 238 / 0.12); box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.8);
+  transform: rotate(-1.2deg); font-family: var(--f-mono, ui-monospace, monospace); }
+.panel::before { content: "SPRAY KIT"; position: absolute; top: -11px; left: 14px; padding: 3px 9px; border-radius: 4px;
+  background: #c6ff1a; color: #0a0a0a; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; transform: rotate(2deg); }
+@media (min-width: 640px) { .panel { right: 32px; top: auto; bottom: 210px; } }
+
+.caps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.cap { all: unset; cursor: pointer; aspect-ratio: 1; border-radius: 50%; position: relative;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 55%, #fff) 0 18%, var(--c) 45%, color-mix(in srgb, var(--c) 55%, #000) 100%);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35), 0 4px 10px -4px var(--c); transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.cap i { position: absolute; left: 50%; top: 50%; width: 22%; height: 22%; margin: -11% 0 0 -11%; border-radius: 50%; background: rgb(0 0 0 / 0.55); }
+.cap:hover { transform: translateY(-2px) scale(1.06); }
+.cap[data-on="1"] { transform: translateY(-3px) scale(1.12); outline: 2px solid #f2f2ee; outline-offset: 3px; }
+.cap:focus-visible { outline: 2px solid #f2f2ee; outline-offset: 3px; }
+
+.row { display: flex; flex-wrap: wrap; gap: 6px; }
+.tip, .toggle, .action { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 9px; border-radius: 7px; font-size: 11px; letter-spacing: 0.04em; color: rgb(242 242 238 / 0.72);
+  background: rgb(242 242 238 / 0.06); border: 1px solid rgb(242 242 238 / 0.1); transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.tip span { display: inline-block; border-radius: 50%; background: currentColor; }
+.tip:hover, .toggle:hover, .action:hover { color: #f2f2ee; border-color: rgb(242 242 238 / 0.3); }
+.tip[data-on="1"], .toggle[data-on="1"] { color: #0a0a0a; background: #f2f2ee; border-color: #f2f2ee; }
+.tip:focus-visible, .toggle:focus-visible, .action:focus-visible { outline: 2px solid #c6ff1a; outline-offset: 2px; }
+.action { flex: 1; justify-content: center; font-weight: 700; }
+.action[data-tone="cap"] { background: var(--c); color: #0a0a0a; border-color: var(--c); }
+.action[data-tone="cap"]:hover { filter: brightness(1.1); color: #0a0a0a; }
+
+@media (hover: none) { .nozzle { display: none; } }
+.more { display: none; }
+@media (max-width: 639px) {
+  .panel { gap: 8px; padding: 12px 10px 10px; width: auto; left: auto; top: 84px; transform: none; }
+  .caps { gap: 6px; grid-template-columns: repeat(7, 24px); }
+  .panel[data-open="0"] .row { display: none; }
+  .more { all: unset; display: block; justify-self: end; font-size: 10px; letter-spacing: 0.12em; color: rgb(242 242 238 / 0.6); cursor: pointer; order: 9; }
+}

@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function JarvisLayout({ children }: { children: React.ReactNode }) {
-  return <WorldShell world="jarvis" fontVars={jarvisFonts}>{children}</WorldShell>;
+  return <WorldShell world="jarvis" fontVars={jarvisFonts} ownNav>{children}</WorldShell>;
 }

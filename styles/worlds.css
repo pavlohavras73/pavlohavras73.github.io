@@ -11,24 +11,37 @@
   --grain: 0.05;
 }
 
-/* Lobby.gg: warm game night (refined in Phase 3) */
+/* Lobby.gg: near black, bone, one signal colour (hot orange-red from boss vents) */
 [data-world="lobby"] {
-  --bg: #140c08; --bg-2: #22140d; --fg: #fff3e2; --muted: #c9b29a;
-  --accent: #ff4d3a; --accent-2: #f5c451; --line: rgb(255 243 226 / 0.12);
+  --bg: #08080a; --bg-2: #111114; --fg: #f0ece2; --muted: #c4bfb4;
+  --accent: #ff5630; --accent-2: #f0ece2; --line: rgb(240 236 226 / 0.14);
   --grain: 0.06;
 }
 
-/* FPV: goggle OSD + datasheet */
-[data-world="fpv"] {
-  --bg: #030403; --bg-2: #0a0d0a; --fg: #e4f1e4; --muted: #8fa391;
-  --accent: #ffb020; --accent-2: #3dff8e; --line: rgb(61 255 142 / 0.16);
-  --grain: 0.07;
+/* Hide shared top bar while playing Swarm in Lobby.gg takeover mode */
+[data-world="lobby"] > header {
+  transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.75, 0, 0.25, 1), visibility 0.24s ease;
+}
+html[data-lobby-playing="1"] [data-world="lobby"] > header,
+[data-world="lobby"]:has([data-playing="1"]) > header {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, -100%, 0);
 }
 
-/* Jarvis: calm near-future */
+/* FPV-Sim: bone ink on black; the footage brings the colour */
+[data-world="fpv"] {
+  --bg: #0a0a0b; --bg-2: #141416; --fg: #f1ede2; --muted: #a39f95;
+  --accent: #ff4a2f; --accent-2: #f1ede2; --line: rgb(241 237 226 / 0.2);
+  --grain: 0.05;
+}
+
+/* Jarvis: the visitor's theme (styles/themes.css); black and white by default */
 [data-world="jarvis"] {
-  --bg: #05070a; --bg-2: #0b1016; --fg: #dde6ee; --muted: #8995a3;
-  --accent: #8cf5d2; --accent-2: #f2f0e6; --line: rgb(221 230 238 / 0.1);
+  --bg: var(--t-bg); --bg-2: var(--t-bg-2); --fg: var(--t-fg); --muted: var(--t-muted);
+  --accent: var(--t-accent); --accent-2: var(--t-accent-2); --line: color-mix(in srgb, var(--t-fg) 16%, transparent);
+  --warn: var(--t-accent-2); --danger: var(--t-red);
   --grain: 0.04;
 }
 
@@ -41,9 +54,9 @@
 
 /* The page background follows the current world (iOS 15.4+ supports :has; older keeps the default). */
 html:has([data-world="hangar"]) { --bg: #07090c; }
-html:has([data-world="lobby"]) { --bg: #140c08; }
-html:has([data-world="fpv"]) { --bg: #030403; }
-html:has([data-world="jarvis"]) { --bg: #05070a; }
+html:has([data-world="lobby"]) { --bg: #08080a; }
+html:has([data-world="fpv"]) { --bg: #0a0a0b; }
+html:has([data-world="jarvis"]) { --bg: var(--t-bg); }
 html:has([data-world="web"]) { --bg: #0b0b0c; }
 
 [data-world] {
@@ -58,13 +71,13 @@ html:has([data-world="web"]) { --bg: #0b0b0c; }
 /* Hangar peek: hovering a portal door tints the hangar toward that world (kept dark for contrast). */
 [data-world="hangar"] { transition: background-color 0.6s ease; }
 [data-world="hangar"][data-peek="lobby"] { --bg: #170d09; --cursor: #ff5a36; }
-[data-world="hangar"][data-peek="fpv"] { --bg: #020502; --cursor: #3dff8e; }
+[data-world="hangar"][data-peek="fpv"] { --bg: #0e0908; --cursor: #ff4a2f; }
 [data-world="hangar"][data-peek="jarvis"] { --bg: #050a0d; --cursor: #8cf5d2; }
 [data-world="hangar"][data-peek="web"] { --bg: #0d0f06; --cursor: #c6ff1a; }
 
-/* Lobby faces ship one weight (Righteous, Monoton): never fake bold. */
+/* Lobby display face (Anton) ships one weight: never fake bold. */
 [data-world="lobby"] { font-synthesis: none; }
-[data-world="lobby"] :is(h1, h2, h3, dd, .font-display) { font-weight: 400; }
+[data-world="lobby"] :is(h1, h2, h3, .font-display) { font-weight: 400; }
 
 /* Hangar: Climate Crisis is one weight with a YEAR axis — no faux bold; long lines use a lighter year. */
 [data-world="hangar"] { font-synthesis: none; }

@@ -30,8 +30,9 @@ export const webPage = {
   sticker: "fresh",
   tape: ["7 sites", "7 art directions", "WebGL", "scroll stories", "live dashboards", "SaaS apps", "order a site"],
   indexTitle: "The drops",
-  indexHint: "Hover a name. Click to open it.",
-  indexHintTouch: "Tap a name to open it.",
+  indexHint: "Live previews. Click one to open it.",
+  nextDrop: "This window is yours",
+  nextDropCta: "Order a site",
   ctaTitle: "Your site. Loud.",
   ctaLead: "Landing page, product site or a full app front end. Tell me the brand and the goal.",
 };
