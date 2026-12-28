@@ -6,7 +6,7 @@ import type { Stat } from "./types";
 const MEASURED = "2026-11-16";
 
 export const lobby = {
-  liveUrl: "https://promo-dev.duckdns.org/games/",
+  liveUrl: "https://lobbygg.de/games/",
   repoUrl: "https://github.com/pavlohavras73/lobby-gg",
   stats: [
     { value: 28, label: "games", measuredAt: MEASURED },
@@ -16,11 +16,11 @@ export const lobby = {
   ] satisfies Stat[],
   /** The three featured games. Copy from the live lobby's own English descriptions. */
   featured: [
-    { id: "poker", name: "Poker", line: "Texas Hold'em. Blinds, raises, all-in. Play vs bots too.", href: "https://promo-dev.duckdns.org/games/poker" },
-    { id: "mafia", name: "Mafia", line: "Night/day, roles, voting. Doctor, sheriff, mafia. 3+ players.", href: "https://promo-dev.duckdns.org/games/mafia" },
-    { id: "chess", name: "Chess", line: "Full rules: castling, en passant, mate. Play vs bot too.", href: "https://promo-dev.duckdns.org/games/chess" },
+    { id: "poker", name: "Poker", line: "Texas Hold'em. Blinds, raises, all-in. Play vs bots too.", href: "https://lobbygg.de/games/poker" },
+    { id: "mafia", name: "Mafia", line: "Night/day, roles, voting. Doctor, sheriff, mafia. 3+ players.", href: "https://lobbygg.de/games/mafia" },
+    { id: "chess", name: "Chess", line: "Full rules: castling, en passant, mate. Play vs bot too.", href: "https://lobbygg.de/games/chess" },
   ],
-  /** From the live product's own copy (promo-dev.duckdns.org/games, EN). */
+  /** From the live product's own copy (lobbygg.de/games, EN). */
   howItWorks: [
     { step: "Create a room", body: "One tap. No installs." },
     { step: "Share the 4-letter code", body: "Friends join from their own phones." },

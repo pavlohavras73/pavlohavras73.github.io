@@ -9,7 +9,7 @@ export const worlds: Record<Exclude<WorldId, "hangar">, WorldMeta> = {
     tagline: "Game night with friends: 28 browser games, one link.",
     metaTitle: "Lobby.gg · Pavlo Havras",
     metaDescription: "Lobby.gg: 28 multiplayer browser games with friends. Poker, Mafia, Chess and more, server-authoritative and reconnect-safe.",
-    cta: { label: "Play now", href: "https://promo-dev.duckdns.org/games/", external: true },
+    cta: { label: "Play now", href: "https://lobbygg.de/games/", external: true },
   },
   fpv: {
     id: "fpv",
