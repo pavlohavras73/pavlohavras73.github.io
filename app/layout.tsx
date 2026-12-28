@@ -7,8 +7,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: { default: `${site.name}: AI agents & full-stack frontend`, template: `%s` },
-  description: "Pavlo Havras: AI agents and automation, full-stack frontend. Lobby.gg, an FPV drone simulator, a personal AI agent and web work.",
+  title: { default: `${site.name} (${site.nativeName}): AI agents & full-stack frontend`, template: `%s` },
+  description: "Pavlo Havras (Павло Гаврась, Pavlo Gavras): AI agents and automation, full-stack frontend. Lobby.gg, an FPV drone simulator, a personal AI agent and web work.",
   alternates: { canonical: "./" },
   verification: { google: "Kd_b4Xm6i9JMa0UuMk2S99XpFYwRClq6xwD0q3sJ3Y4" },
   authors: [{ name: site.name, url: site.url }],
@@ -29,6 +29,7 @@ const PERSON = JSON.stringify({
   "@context": "https://schema.org",
   "@type": "Person",
   name: site.name,
+  alternateName: [site.nativeName, site.altName],
   url: site.url,
   jobTitle: site.role,
   sameAs: [site.contact.github],

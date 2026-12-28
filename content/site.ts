@@ -5,6 +5,9 @@ import type { Link } from "./types";
 export const site = {
   url: "https://pavlohavras73.github.io",
   name: "Pavlo Havras",
+  /** Other spellings of the same name, so that people can find the site by any of them. */
+  nativeName: "Павло Гаврась",
+  altName: "Pavlo Gavras",
   shortName: "PH",
   role: "AI agents & automation · Full-stack frontend",
   /** One line for the hero. Rewritten from the old cover lead; same facts. */
