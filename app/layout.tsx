@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: { default: `${site.name}: AI agents & full-stack frontend`, template: `%s` },
   description: "Pavlo Havras: AI agents and automation, full-stack frontend. Lobby.gg, an FPV drone simulator, a personal AI agent and web work.",
   alternates: { canonical: "./" },
+  verification: { google: "Kd_b4Xm6i9JMa0UuMk2S99XpFYwRClq6xwD0q3sJ3Y4" },
   authors: [{ name: site.name, url: site.url }],
   openGraph: { type: "website", siteName: site.name, images: ["/img/site-aeroflux.jpg"] },
   icons: {
